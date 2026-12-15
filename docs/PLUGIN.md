@@ -93,6 +93,43 @@ curl -fsS -X POST \
 
 成员 key 仍必须通过 CPA 原生认证；插件在到达上游前拦截超限/越权请求并返回 403/429。
 
+## 查询 GPT/Codex 账号额度 API
+
+管理面板 Auth Files 里的 GPT/Codex 订阅额度也可以通过 API 查询（与成员用量统计不是一回事）：
+
+1. 先从 CPA credentials 列表取 Codex 账号的 `auth_index`（不要在浏览器/日志中输出完整响应）：
+
+```bash
+export CPA_URL=https://llm.vexrim.cn
+export CPA_MANAGEMENT_KEY='...'
+AUTH_INDEX=$(curl -fsS -H "Authorization: Bearer $CPA_MANAGEMENT_KEY" \
+  "$CPA_URL/v8/management/credentials?page=1&page_size=50" \
+  | python3 -c 'import json,sys; print(next(f["auth_index"] for f in json.load(sys.stdin)["files"] if f.get("provider")=="codex"))')
+```
+
+2. 查询额度：
+
+```bash
+curl -fsS -H "Authorization: Bearer $CPA_MANAGEMENT_KEY" \
+  "$CPA_URL/v0/management/plugins/cpa-key-billing/auth-files/quota?auth_index=$AUTH_INDEX"
+```
+
+响应包含 `plan`、`fetched_at`、`credit_balance`、`rate_limit_reset_credits_available_count` 和 `quota[]`：
+
+- `quota[].label` / `window_seconds`：额度窗口，例如 `Weekly limit`、`604800` 秒
+- `quota[].remaining_percent`：订阅额度剩余百分比
+- `quota[].reset_at`：UTC 重置时间
+- `quota[].usage` / `usage_query`：插件本地用量统计，不是上游官方配额数字
+
+成员 API key 也可以访问只读的自助额度端点：
+
+```text
+GET $CPA_URL/v0/resource/plugins/cpa-key-billing/auth-files/quota?auth_index=<auth_index>
+Authorization: Bearer <member key>
+```
+
+不要把 `/v8/management/credentials` 的完整响应返回给浏览器，它包含认证敏感字段；只提取 `auth_index`，把额度查询放在服务端。
+
 ## 轮换与撤销
 
 - 轮换：更新 CPA 原生 key，重启 CPA，在插件 UI 重新同步；旧 key 对应的插件状态会被清理或保留历史记录
