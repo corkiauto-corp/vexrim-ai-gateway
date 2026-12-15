@@ -14,6 +14,7 @@
 - `cpa-key-billing` v1.5.5，安装进镜像 `/CLIProxyAPI/plugins/cpa-key-billing.so`
 - `nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236`
 - 上游测试 provider：`commandcode2`（`https://api.commandcode.ai/provider/v1`）
+- 对外模型 alias 约定：`<provider>/<上游模型ID>`，测试模型为 `commandcode2/subquadratic/subq-savant-1.4:free`
 - 公网入口：`llm.vexrim.cn`，Let's Encrypt 证书有效期至 2027-03-15
 
 ### 实际结果

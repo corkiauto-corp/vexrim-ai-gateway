@@ -74,7 +74,7 @@ curl -fsS http://127.0.0.1:18317/healthz
 - 公网入口：`https://llm.vexrim.cn/v1`（Apache TLS → Nginx → CPA）
 - 管理入口：`https://llm.vexrim.cn/admin/`（CPA management key 登录）
 - 部署目录：`/opt/vexrim-ai-gateway/compose-current`
-- 测试上游：`commandcode2`，测试模型 `subquadratic/subq-savant-1.4:free`
+- 测试上游：`commandcode2`，测试模型 `commandcode2/subquadratic/subq-savant-1.4:free`
 - CPA management key 和测试成员 key 保存在服务器 `/opt/vexrim-ai-gateway/credentials.json`（`600 root:root`）
 
 ## 管理入口
@@ -95,6 +95,21 @@ ssh -N \
 - 客户端入口（Apache TLS）：`https://llm.vexrim.cn/v1`
 
 不要把 `18318`、CPA 的 `8317` 或管理凭据写入代码、日志或聊天。
+
+## 模型命名约定
+
+对外统一使用：
+
+```text
+<provider>/<上游模型ID>
+```
+
+例如：
+
+- `commandcode2/deepseek/deepseek-v4.1-flash`
+- `opencode-go/deepseek-v4.1-flash`
+
+上游 provider 配置里的 `models[].name` 保持供应商实际要求的模型 ID，`models[].alias` 写对外名字。不同 provider 即使上游模型 ID 相同，也不会冲突；插件额度、计费、模型路由都按 alias 管理。
 
 ## 配置模板
 

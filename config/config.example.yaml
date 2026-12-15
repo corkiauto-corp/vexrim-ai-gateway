@@ -50,11 +50,15 @@ api-keys:
       keys:
         - api-key: "REPLACE_WITH_COMMANDCODE2_API_KEY"
       models:
+        # 对外模型名统一为 <provider>/<上游模型ID>，避免不同 provider 重名。
         - name: "subquadratic/subq-savant-1.4:free"
+          alias: "commandcode2/subquadratic/subq-savant-1.4:free"
           display-name: "SubQ Savant 1.4 (CC2 free)"
         - name: "deepseek/deepseek-v4.1-flash"
+          alias: "commandcode2/deepseek/deepseek-v4.1-flash"
           display-name: "DeepSeek V4.1 Flash (CC2)"
         - name: "meta/muse-ember-1.1"
+          alias: "commandcode2/meta/muse-ember-1.1"
           display-name: "Muse Ember 1.1 (CC2)"
 
 oauth:
