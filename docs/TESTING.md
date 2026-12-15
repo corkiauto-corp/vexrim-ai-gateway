@@ -35,13 +35,16 @@
 | 公网 `POST /v1/chat/completions`（免费模型） | 200，内容 `OK` |
 | 公网流式请求 | 200，`text/event-stream`，包含 SSE `data:` 与完成事件 |
 | 隔离测试中的成员限额 | 成员 A 第一次 200、第二次 429；成员 B 仍 200 |
+| Codex OAuth 账号加载 | 21 个模型全部映射为 `codex/<上游模型ID>` |
+| Codex `codex/gpt-6-luna` chat completions | 200，返回 `OK` |
+| Codex `codex/gpt-6-luna` `/v1/responses` 非流式 | 200，文本 `OK` |
+| Codex `/v1/responses` 流式 | 200，`text/event-stream`，含 SSE `data:` |
 
 管理后台通过 `https://llm.vexrim.cn/admin/` 进入，页面登录使用 CPA management key；没有再加 Apache Basic Auth，因为插件 UI 登录后会发送自己的 `Authorization: Bearer` 头。vhost 中保留了可选的 `Require ip` 注释用于限制办公网/VPN 源 IP。
 
 ### 尚未验证
 
-- 真实 Codex OAuth 上游接入（目前仍是 `commandcode2` 测试 provider）
-- 成员正式套餐、价格和预算策略
+- 成员正式套餐、价格和预算策略尚未配置；当前测试 key 默认可访问所有已列出模型
 - 真实团队并发压力测试
 - GHCR 匿名拉取（包可见性仍需单独在 package settings 中改为 Public）
 

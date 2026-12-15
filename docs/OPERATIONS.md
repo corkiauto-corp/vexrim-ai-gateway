@@ -76,6 +76,18 @@ unset CPA_MANAGEMENT_KEY
 
 响应中应包含 `id: cpa-key-billing`、`registered: true`、`effective_enabled: true`。
 
+## OAuth 账号登录
+
+Codex OAuth 使用设备码登录，不需要在服务器输入 ChatGPT 密码：
+
+```bash
+cd /opt/vexrim-ai-gateway/compose-current
+docker compose exec -T cpa \
+  /CLIProxyAPI/CLIProxyAPI -config /config/config.yaml -codex-device-login -no-browser
+```
+
+把输出中的 URL 和一次性代码交给账号持有人在浏览器完成授权；成功后凭据写入 `auths/`（容器内 `/root/.cli-proxy-api`），CPA 文件监听会自动加载。凭据文件权限应为 `600 root:root`，不要放进 Git、聊天或普通备份日志。登录完成后确认 `/v1/models` 出现 `codex/<模型ID>`，再按 `docs/PLUGIN.md` 配置成员模型权限。
+
 ## 公网入口
 
 - 域名：`llm.vexrim.cn`，A 记录指向 `47.251.16.233`

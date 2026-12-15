@@ -74,8 +74,8 @@ curl -fsS http://127.0.0.1:18317/healthz
 - 公网入口：`https://llm.vexrim.cn/v1`（Apache TLS → Nginx → CPA）
 - 管理入口：`https://llm.vexrim.cn/admin/`（CPA management key 登录）
 - 部署目录：`/opt/vexrim-ai-gateway/compose-current`
-- 测试上游：`commandcode2`，测试模型 `commandcode2/subquadratic/subq-savant-1.4:free`
-- CPA management key 和测试成员 key 保存在服务器 `/opt/vexrim-ai-gateway/credentials.json`（`600 root:root`）
+- 上游：Codex OAuth 账号已接入（模型名 `codex/<上游模型ID>`，如 `codex/gpt-6-luna`）；`commandcode2` 保留为测试 provider
+- CPA management key、测试成员 key 保存在服务器 `/opt/vexrim-ai-gateway/credentials.json`（`600 root:root`）
 
 ## 管理入口
 
