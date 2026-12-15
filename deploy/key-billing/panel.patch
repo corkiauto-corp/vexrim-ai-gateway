@@ -1,0 +1,31 @@
+--- a/internal/plugin/web/app.js
++++ b/internal/plugin/web/app.js
+@@ -180,2 +180,3 @@
+     adminUIState = emptyAdminUIState();
++    clearProviderQuotas();
+     expandedPluginLogIDs.clear();
+--- a/internal/plugin/web/pages.js
++++ b/internal/plugin/web/pages.js
+@@ -23,3 +23,3 @@
+       renderStatus: () => renderAnalysis(account),
+-      sections: []
++      sections: account ? [] : [section(["analysis", "currency"], showProviderQuotas)]
+     },
+--- a/internal/plugin/web/ui.html
++++ b/internal/plugin/web/ui.html
+@@ -18,2 +18,3 @@
+       /*credentials.css*/
++      /*provider-quota.css*/
+       /*toolbar.css*/
+@@ -147,3 +148,6 @@
+
+-        <section id="tab-analysis" class="page-view hidden"><div id="analysis-body"></div></section>
++        <section id="tab-analysis" class="page-view hidden">
++          <section class="card" id="provider-quotas" aria-labelledby="provider-quota-heading"></section>
++          <div id="analysis-body"></div>
++        </section>
+
+@@ -469,2 +473,3 @@
+       /*ai-balances.js*/
++      /*provider-quota.js*/
+       /*ai-providers.js*/

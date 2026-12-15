@@ -1,22 +1,20 @@
 # syntax=docker/dockerfile:1
-# Build a self-contained CPA image with the pinned cpa-key-billing plugin.
-# Only linux/amd64 is supported because the plugin artifact is linux/amd64.
-
-FROM alpine:3.20 AS plugin-download
-ARG PLUGIN_VERSION=1.5.5
-ARG PLUGIN_ASSET_SHA256=3537e95b0a7b84cb705e5833da8f43d5b37076c4deeea5de0f7d66a68349b66c
-ARG PLUGIN_SO_SHA256=71170e6d6ed2cc8c03a22dad3608202c3cefbf47714b9aaa082f173c5332d8ee
-
-RUN apk add --no-cache curl tar \
- && curl -fsSL --retry 5 --retry-delay 2 \
-      -o /tmp/plugin.tar.gz \
-      "https://github.com/haowang02/cpa-plugin-key-billing/releases/download/v${PLUGIN_VERSION}/cpa-key-billing_${PLUGIN_VERSION}_linux_amd64.tar.gz" \
- && echo "${PLUGIN_ASSET_SHA256}  /tmp/plugin.tar.gz" | sha256sum -c - \
- && tar -xzf /tmp/plugin.tar.gz -C /tmp cpa-key-billing.so \
- && echo "${PLUGIN_SO_SHA256}  /tmp/cpa-key-billing.so" | sha256sum -c -
+# Compile the upstream plugin with the admin quota summary embedded. Keep the
+# billing implementation and the CPA host unmodified (linux/amd64, glibc).
+FROM golang:1.26-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS billing
+WORKDIR /src
+ADD --checksum=sha256:b7f713669fd4e9b0b215c5c2e4d6b5b1a1da3068498324d8d4df894447036d3b https://codeload.github.com/haowang02/cpa-plugin-key-billing/tar.gz/refs/tags/v1.5.5 /tmp/billing.tar.gz
+RUN tar -xzf /tmp/billing.tar.gz --strip-components=1 && go mod download && go mod verify
+COPY deploy/key-billing/ /tmp/panel/
+RUN --network=none git apply /tmp/panel/panel.patch \
+ && cp /tmp/panel/provider-quota.* internal/plugin/web/ \
+ && go test -mod=readonly ./internal/plugin -run '^TestUITemplateInlinesEveryWebAssetOnce$' \
+ && CGO_ENABLED=1 GOAMD64=v1 go build -mod=readonly -buildvcs=false -trimpath -ldflags='-s -w -buildid=' \
+      -tags cshared -buildmode=c-shared -o /tmp/cpa-key-billing.so ./cmd/cpa-key-billing
 
 FROM eceasy/cli-proxy-api:v8.1.25@sha256:986a2179688b868a63b9d064fa8c97aa65805fc4ae1aaa5dec3d9ee92b447e50
 
-COPY --chown=0:0 --from=plugin-download /tmp/cpa-key-billing.so /CLIProxyAPI/plugins/cpa-key-billing.so
+COPY --chown=0:0 --from=billing /tmp/cpa-key-billing.so /CLIProxyAPI/plugins/cpa-key-billing.so
+COPY --from=billing /src/LICENSE /usr/share/doc/cpa-key-billing/LICENSE
 RUN mkdir -p /var/lib/vexrim-gateway \
  && chmod 0755 /CLIProxyAPI/plugins/cpa-key-billing.so /CLIProxyAPI/plugins /var/lib/vexrim-gateway

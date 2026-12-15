@@ -1,0 +1,15 @@
+#provider-quotas:empty { display: none; }
+#provider-quotas h2 { margin: 0; }
+.provider-heading { display: flex; flex: 1; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+.provider-windows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 12px 20px; }
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px 28px;
+  margin-top: 12px;
+}
+.provider-cell { display: grid; align-content: start; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.provider-cell .auth-quota-value { font-size: 14px; font-variant-numeric: tabular-nums; }
+.provider-cell .auth-quota-foot { white-space: normal; }
+.provider-cell .auth-quota-foot span { white-space: nowrap; }
+.provider-cell .ai-balance-details { flex-wrap: wrap; white-space: normal; }

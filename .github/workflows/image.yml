@@ -19,6 +19,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check provider quota view
+        run: node --test tests/provider-quota.test.mjs
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 

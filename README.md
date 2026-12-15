@@ -16,7 +16,8 @@ vexrim-ai-gateway 镜像（CPA 8317 + cpa-key-billing 插件）
 
 ## 仓库内容
 
-- `Dockerfile`：基于固定摘要的 `eceasy/cli-proxy-api:v8.1.25`，下载并校验 `cpa-key-billing` v1.5.5 后打入 `/CLIProxyAPI/plugins/`
+- `Dockerfile`：基于固定摘要的 `eceasy/cli-proxy-api:v8.1.25`，校验 `cpa-key-billing` v1.5.5 源码、应用管理面板补丁后编译插件
+- `deploy/key-billing/`：在原插件「分析」页顶部汇总上游剩余额度，详见 [插件说明](docs/PLUGIN.md#供应商剩余额度)
 - `.github/workflows/image.yml`：推送到 `main` 或 `v*` tag 时构建并发布 `ghcr.io/corkiauto-corp/vexrim-ai-gateway`（linux/amd64）
 - `compose.yaml`：服务器只拉取镜像运行 CPA + Nginx，不本地构建 CPA
 - `config/config.example.yaml`：CPA、插件和测试 provider 配置模板

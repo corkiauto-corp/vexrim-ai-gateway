@@ -93,6 +93,18 @@ curl -fsS -X POST \
 
 成员 key 仍必须通过 CPA 原生认证；插件在到达上游前拦截超限/越权请求并返回 403/429。
 
+## 供应商剩余额度
+
+管理员用 Management key 登录后，打开 **分析**（`#admin/analysis`）。顶部「供应商剩余额度」单独显示各上游账号当前的额度窗口和余额，点击区块右上角刷新。下方用量图表的时间范围、成员筛选与自动刷新不影响此快照。**API Key** 页只管理成员配额。
+
+仅管理员视图加载此区块。查询不调整套餐、不触发推理或重置，不改变插件原有自助接口权限。
+
+- 认证文件：优先显示原插件上游快照，手动刷新或快照缺失时请求 `auth-files/quota`。窗口取上游实际返回的 `remaining_percent`，不把空缺的窗口当成 100%。
+- CommandCode：仅对 `https://api.commandcode.ai/provider/v1` 的兼容渠道，通过 CPA 现有 `upstreamBalanceJSON` 查询同源 `/alpha/billing/credits`。按 `windowLimits` 中 `weekly` 和 `fiveHour` 的 `used/cap` 分别计算剩余百分比。该上游接口可能变化；异常时只显示查询失败。前端不需要新增任何密钥。
+- 其他渠道：显示插件已有的余额快照；手动刷新时复用插件支持的自有余额适配器。没有接口或无数据就标注缺失，不把金额换算成百分比。多账号独立显示，不合并窗口。时间为浏览器本地时间。
+
+镜像从固定 SHA-256 的上游 v1.5.5 源码构建，在 Web 模板上应用 `deploy/key-billing/panel.patch` 并嵌入同目录的 JS/CSS。未修改插件计费后端。升级时必须重新核对源码哈希、补丁和前端接口；直接在插件商店覆盖 `.so` 将失去定制界面。离线前端规则测试：`node --test tests/provider-quota.test.mjs`。
+
 ## 查询 GPT/Codex 账号额度 API
 
 管理面板 Auth Files 里的 GPT/Codex 订阅额度也可以通过 API 查询（与成员用量统计不是一回事）：
