@@ -9,13 +9,11 @@
 
 ## 管理页面
 
-SSH 隧道到宿主机 `18318` 后访问：
+公网管理员入口：<https://llm.vexrim.cn/admin/>，页面会重定向到插件 UI，输入服务器 `/opt/vexrim-ai-gateway/credentials.json` 中的 `management_key`（与 `config/config.yaml` 的 `management.secret-key` 相同）登录。
 
-```text
-http://127.0.0.1:18318/v0/resource/plugins/cpa-key-billing/ui
-```
+SSH 隧道管理员入口：<http://127.0.0.1:18318/v0/resource/plugins/cpa-key-billing/ui>。
 
-登录密码是 `config/config.yaml` 中的 `management.secret-key`。管理 API 和 UI 不走 Nginx，更不对外网开放。
+管理 API 和 UI 不通过客户端 `/v1/*` 入口暴露；`/admin/`、`/v0/`、`/v8/` 由 Apache 反代到 CPA 管理端口，访问插件管理接口仍需 CPA management key。
 
 ## 管理 API
 

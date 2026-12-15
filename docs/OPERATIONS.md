@@ -5,13 +5,13 @@
 | 监听 | 用途 | 暴露范围 |
 |---|---|---|
 | `127.0.0.1:18317` | Nginx 客户端入口，只代理 `/v1/*`、`/healthz` | 本机回环，由 Apache 反代 |
-| `127.0.0.1:18318` | CPA 管理 API、插件 UI、调试 | 仅本机回环，经 SSH 隧道管理 |
-| 容器网络 `cpa:8317` | CPA API | 仅 Compose 内部网络 |
+| `127.0.0.1:18318` | CPA 管理 API、插件 UI、调试 | 仅本机回环，由 Apache 或 SSH 隧道管理 |
+| Apache `https://llm.vexrim.cn/v1/` | 公网推理入口 | 成员 API key |
+| Apache `https://llm.vexrim.cn/admin/`、`/v0/`、`/v8/` | 管理员 UI 和管理 API | CPA management key |
 
-- 不要将 CPA 的 `8317`、宿主机 `18317/18318` 开放到公网
-- 不要通过 Nginx 或 Apache 代理 `/v0/*`、`/v8/*`
+- 不要将 CPA 的 `8317`、宿主机 `18317/18318` 直接开放到公网
+- Nginx 不代理 `/v0/*`、`/v8/*`；Apache 将 `/admin/`、`/v0/`、`/v8/` 反代到 CPA 回环管理端口，API 由 CPA management key 保护
 - `management.secret-key` 属于最高权限凭据，不要交给普通成员
-- `access.api-keys` 中的成员 key 才交给客户端，插件按 key 做额度和路由限制
 - `config/config.yaml`、`auths/` 和命名卷 `gateway-state` 按敏感数据备份
 
 ## 文件所有权
@@ -81,8 +81,11 @@ unset CPA_MANAGEMENT_KEY
 - 域名：`llm.vexrim.cn`，A 记录指向 `47.251.16.233`
 - 证书：`/etc/letsencrypt/live/llm.vexrim.cn/`（certbot webroot `/var/www/letsencrypt`）
 - Apache vhost：`deploy/apache-vhost.example.conf` 安装为 `/etc/httpd/conf.d/08-vexrim-llm.conf`
-- Apache 只反代 `/v1/` 和 `/healthz` 到 `127.0.0.1:18317`；其他路径（包括 `/v0`、`/v8`）返回 404
-- 更新证书后先 `httpd -t`，通过后再 reload
+- Apache 只反代 `/v1/` 和 `/healthz` 到 `127.0.0.1:18317`；`/admin/` 重定向到插件 UI，`/v0/`、`/v8/` 反代到 `127.0.0.1:18318`
+- `/admin/` 静态页面无需认证即可加载，进入插件 UI 后在页面输入 CPA management key；所有管理/插件 API 由 CPA 验证 Bearer management key
+- 不要把 Apache Basic Auth 加到 `/v0/`、`/v8/`：插件 UI 登录后会发送自己的 `Authorization: Bearer` 头，Basic Auth 会与它冲突
+- 可选加固：在 Apache vhost 中启用已注释的 `Require ip` 限制管理路径只允许办公网/VPN 源 IP
+- 更新证书或 vhost 后先 `httpd -t`，通过后再 reload
 
 ## 备份与恢复
 

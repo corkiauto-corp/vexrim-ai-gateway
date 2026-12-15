@@ -72,13 +72,17 @@ curl -fsS http://127.0.0.1:18317/healthz
 ## 当前部署
 
 - 公网入口：`https://llm.vexrim.cn/v1`（Apache TLS → Nginx → CPA）
+- 管理入口：`https://llm.vexrim.cn/admin/`（CPA management key 登录）
 - 部署目录：`/opt/vexrim-ai-gateway/compose-current`
 - 测试上游：`commandcode2`，测试模型 `subquadratic/subq-savant-1.4:free`
-- 管理/插件 UI：经 SSH 隧道访问 `127.0.0.1:18318`，不暴露公网
+- CPA management key 和测试成员 key 保存在服务器 `/opt/vexrim-ai-gateway/credentials.json`（`600 root:root`）
 
 ## 管理入口
 
-管理 API 和插件 UI 只通过宿主机回环端口 `18318` 提供：
+管理入口有两种方式：
+
+1. 域名入口：<https://llm.vexrim.cn/admin/>，重定向到 `cpa-key-billing` 插件 UI，输入服务器 `/opt/vexrim-ai-gateway/credentials.json` 中的 `management_key` 登录。Apache 将 `/admin/`、`/v0/`、`/v8/` 反代到 CPA 管理端口；`/v1/` 不受影响。
+2. SSH 隧道（备用）：
 
 ```bash
 ssh -N \
@@ -87,10 +91,10 @@ ssh -N \
   root@47.251.16.233
 ```
 
-- 插件 UI：<http://127.0.0.1:18318/v0/resource/plugins/cpa-key-billing/ui>
+- 插件 UI：<https://llm.vexrim.cn/admin/> 或 SSH 隧道 <http://127.0.0.1:18318/v0/resource/plugins/cpa-key-billing/ui>
 - 客户端入口（Apache TLS）：`https://llm.vexrim.cn/v1`
 
-登录使用服务器上 `config/config.yaml` 里的 `management.secret-key`。不要把 `18318`、CPA 的 `8317` 或 `/v0/*` 暴露到公网。
+不要把 `18318`、CPA 的 `8317` 或管理凭据写入代码、日志或聊天。
 
 ## 配置模板
 

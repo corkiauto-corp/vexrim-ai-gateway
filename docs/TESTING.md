@@ -26,12 +26,16 @@
 | 插件状态 | `registered=true`、`effective_enabled=true` |
 | 插件状态数据库 | 已迁移到命名卷 `/var/lib/vexrim-gateway/cpa-key-billing-state-v1.db`，2 个测试 key 保留 |
 | 插件 UI（管理端口） | 200 |
+| 公网 `GET /admin/` | 302 到插件 UI，跟随跳转后 200 |
+| 公网 `/v0/management/...` 不带 management key | 401（CPA 拒绝） |
+| 公网 `/v0/management/...`、`/v8/management/...` 带 management key | 200 |
 | 公网 `GET /healthz` | 200，HTTP 301 跳转 HTTPS |
-| 公网 `/v0/management/...`、`/v8/management/...`、插件 UI | 404 |
-| 公网 `GET /v1/models`（成员 key） | 200 |
+| 公网 `/v1/models`（成员 key） | 200，无 key 401 |
 | 公网 `POST /v1/chat/completions`（免费模型） | 200，内容 `OK` |
 | 公网流式请求 | 200，`text/event-stream`，包含 SSE `data:` 与完成事件 |
 | 隔离测试中的成员限额 | 成员 A 第一次 200、第二次 429；成员 B 仍 200 |
+
+管理后台通过 `https://llm.vexrim.cn/admin/` 进入，页面登录使用 CPA management key；没有再加 Apache Basic Auth，因为插件 UI 登录后会发送自己的 `Authorization: Bearer` 头。vhost 中保留了可选的 `Require ip` 注释用于限制办公网/VPN 源 IP。
 
 ### 尚未验证
 
