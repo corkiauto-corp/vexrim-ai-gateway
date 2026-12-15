@@ -98,6 +98,7 @@ docker compose exec -T cpa \
 - 不要把 Apache Basic Auth 加到 `/v0/`、`/v8/`：插件 UI 登录后会发送自己的 `Authorization: Bearer` 头，Basic Auth 会与它冲突
 - 可选加固：在 Apache vhost 中启用已注释的 `Require ip` 限制管理路径只允许办公网/VPN 源 IP
 - 更新证书或 vhost 后先 `httpd -t`，通过后再 reload
+- 请求体上限三层保持一致：Apache `LimitRequestBody`、Nginx `client_max_body_size`、CPA `server.max-request-body-bytes` 默认为 32MiB；Nginx `/tmp` tmpfs 扩到 128MiB 以暂存 compaction 大请求。不要只改其中一层
 
 ## 备份与恢复
 

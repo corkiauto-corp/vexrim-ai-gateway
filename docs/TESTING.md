@@ -35,6 +35,7 @@
 | 公网 `POST /v1/chat/completions`（免费模型） | 200，内容 `OK` |
 | 公网流式请求 | 200，`text/event-stream`，包含 SSE `data:` 与完成事件 |
 | 隔离测试中的成员限额 | 成员 A 第一次 200、第二次 429；成员 B 仍 200 |
+| 大请求体回归（2026-12-15 修复 413） | 约 2MB 的 `/v1/responses` 请求经公网 HTTPS 到达 CPA：无 key 返回 401，带成员 key 返回 400（无效模型），不再返回 Nginx 413 |
 | Codex OAuth 账号加载 | 21 个模型全部映射为 `codex/<上游模型ID>` |
 | Codex `codex/gpt-6-luna` chat completions | 200，返回 `OK` |
 | Codex `codex/gpt-6-luna` `/v1/responses` 非流式 | 200，文本 `OK` |

@@ -3,7 +3,7 @@ config-version: 8
 server:
   host: "0.0.0.0"
   port: 8317
-  max-request-body-bytes: 1048576
+  max-request-body-bytes: 33554432
 
 management:
   # Management API is reachable only through the host-loopback admin port
