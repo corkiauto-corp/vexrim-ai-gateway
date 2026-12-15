@@ -26,6 +26,8 @@ chmod 600 config/config.yaml
 
 插件 `.so` 已打进镜像 `/CLIProxyAPI/plugins/cpa-key-billing.so`，不需要在宿主机安装或挂载。
 
+CPA 在只读根文件系统下会把插件复制到 `/tmp/cliproxy-pluginhost/cache` 再加载，因此 `compose.yaml` 中 CPA 的 `/tmp` 必须是 `size=128m,exec`（Docker tmpfs 默认 `noexec` 会导致 `failed to map segment from shared object`，过小会导致 `no space left on device`）。
+
 ## 首次部署 / 升级镜像
 
 1. 在 GitHub 仓库触发镜像构建（push `main` 或 `v*` tag，见 `.github/workflows/image.yml`）

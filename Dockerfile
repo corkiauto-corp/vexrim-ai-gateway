@@ -17,6 +17,6 @@ RUN apk add --no-cache curl tar \
 
 FROM eceasy/cli-proxy-api:v8.1.25@sha256:986a2179688b868a63b9d064fa8c97aa65805fc4ae1aaa5dec3d9ee92b447e50
 
-COPY --from=plugin-download /tmp/cpa-key-billing.so /CLIProxyAPI/plugins/cpa-key-billing.so
+COPY --chown=0:0 --from=plugin-download /tmp/cpa-key-billing.so /CLIProxyAPI/plugins/cpa-key-billing.so
 RUN mkdir -p /var/lib/vexrim-gateway \
  && chmod 0755 /CLIProxyAPI/plugins/cpa-key-billing.so /CLIProxyAPI/plugins /var/lib/vexrim-gateway

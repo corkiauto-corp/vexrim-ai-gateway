@@ -8,7 +8,9 @@ services:
     restart: unless-stopped
     read_only: true
     tmpfs:
-      - /tmp:size=32m,noexec,nosuid,nodev
+      # CPA shadows plugins into /tmp/cliproxy-pluginhost; this mount must be sized
+      # for the 12MB plugin and executable (Docker tmpfs defaults to noexec).
+      - /tmp:size=128m,exec,nosuid,nodev
     security_opt:
       - no-new-privileges:true
     cap_drop:
