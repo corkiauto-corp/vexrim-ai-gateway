@@ -40,6 +40,8 @@ ghcr.io/corkiauto-corp/vexrim-ai-gateway:<tag>
 
 生产服务器必须把 `GATEWAY_IMAGE` 固定到一个 tag 或 digest，不用可变 `latest`。
 
+> 当前 GHCR 包仍为私有，服务器匿名拉取返回 401。服务器现用公开仓库 `0f0b359` 的同一 Dockerfile 构建的本地镜像 `vexrim-ai-gateway:0f0b359` 运行；GitHub package settings 把 visibility 改为 Public 后，将 `.env` 的 `GATEWAY_IMAGE` 切到 GHCR digest 即可，无需改 Compose。
+
 ## 服务器部署
 
 ```bash
@@ -66,6 +68,13 @@ curl -fsS http://127.0.0.1:18317/healthz
 ```
 
 `docker compose` 使用命名卷 `gateway-state` 保存 `/var/lib/vexrim-gateway/cpa-key-billing-state-v1.db`，不会因为容器重建丢失成员额度和用量数据。
+
+## 当前部署
+
+- 公网入口：`https://llm.vexrim.cn/v1`（Apache TLS → Nginx → CPA）
+- 部署目录：`/opt/vexrim-ai-gateway/compose-current`
+- 测试上游：`commandcode2`，测试模型 `subquadratic/subq-savant-1.4:free`
+- 管理/插件 UI：经 SSH 隧道访问 `127.0.0.1:18318`，不暴露公网
 
 ## 管理入口
 
