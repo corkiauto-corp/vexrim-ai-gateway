@@ -1,0 +1,61 @@
+config-version: 8
+
+server:
+  host: "0.0.0.0"
+  port: 8317
+  max-request-body-bytes: 1048576
+
+management:
+  # Management API is reachable only through the host-loopback admin port
+  # 127.0.0.1:18318 (or an SSH tunnel). Never expose it through Nginx/Apache.
+  allow-remote: true
+  secret-key: "REPLACE_WITH_A_LONG_RANDOM_MANAGEMENT_SECRET"
+  disable-control-panel: true
+  disable-auto-update-panel: true
+
+access:
+  # Native CPA client keys. Each member gets one key; cpa-key-billing attaches
+  # per-key quotas, concurrency and routing rules to these keys.
+  api-keys:
+    - "REPLACE_WITH_MEMBER_A_KEY"
+
+plugins:
+  enabled: true
+  dir: "/CLIProxyAPI/plugins"
+  configs:
+    cpa-key-billing:
+      enabled: true
+      priority: 100
+      debug: false
+      state_file: "/var/lib/vexrim-gateway/cpa-key-billing-state-v1.db"
+      request_event_retention_days: 365
+      # Set false and configure prices before relying on USD/CNY caps.
+      allow_unpriced_models: true
+      cny_per_usd: 7
+      routing:
+        strategy: "round-robin"
+        session-affinity: false
+        session-affinity-ttl: "1h"
+
+# Upstream providers. Replace the placeholder key and, once real Codex OAuth
+# credentials are installed, remove this test provider or keep it disabled.
+api-keys:
+  openai-compatibility:
+    - name: "commandcode2"
+      base-url: "https://api.commandcode.ai/provider/v1"
+      headers:
+        originator: "codex_cli_rs"
+        user-agent: "codex_cli_rs/0.171.0 (Windows 10.0.26100; x86_64) unknown"
+        version: "0.171.0"
+      keys:
+        - api-key: "REPLACE_WITH_COMMANDCODE2_API_KEY"
+      models:
+        - name: "subquadratic/subq-savant-1.4:free"
+          display-name: "SubQ Savant 1.4 (CC2 free)"
+        - name: "deepseek/deepseek-v4.1-flash"
+          display-name: "DeepSeek V4.1 Flash (CC2)"
+        - name: "meta/muse-ember-1.1"
+          display-name: "Muse Ember 1.1 (CC2)"
+
+oauth:
+  auth-dir: "/root/.cli-proxy-api"

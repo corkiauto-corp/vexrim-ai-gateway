@@ -1,0 +1,11 @@
+.git
+.github
+auths
+config/config.yaml
+.env
+docs
+*.db
+*.db-wal
+*.db-shm
+README.md
+compose.yaml

@@ -1,0 +1,47 @@
+name: vexrim-ai-gateway
+
+services:
+  cpa:
+    image: ${GATEWAY_IMAGE:-ghcr.io/corkiauto-corp/vexrim-ai-gateway:main}
+    command: ["/CLIProxyAPI/CLIProxyAPI", "-config", "/config/config.yaml"]
+    working_dir: /CLIProxyAPI
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./config:/config
+      - ./auths:/root/.cli-proxy-api
+      - gateway-state:/var/lib/vexrim-gateway
+    expose:
+      - "8317"
+    ports:
+      # Owner-only administration and plugin UI through SSH tunnel.
+      - "127.0.0.1:${CPA_ADMIN_PORT:-18318}:8317"
+
+  nginx:
+    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+    user: "101:101"
+    restart: unless-stopped
+    depends_on:
+      - cpa
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev,uid=101,gid=101,mode=0700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      # Public clients only reach Nginx; Apache terminates TLS in front.
+      - "127.0.0.1:${GATEWAY_BIND_PORT:-18317}:8080"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+    entrypoint: ["nginx", "-g", "daemon off;"]
+
+volumes:
+  gateway-state:

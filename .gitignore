@@ -1,0 +1,9 @@
+config/config.yaml
+auths/*
+!auths/.gitkeep
+.env
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store

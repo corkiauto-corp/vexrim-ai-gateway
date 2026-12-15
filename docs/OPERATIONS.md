@@ -1,0 +1,93 @@
+# 运行手册
+
+## 端口与安全边界
+
+| 监听 | 用途 | 暴露范围 |
+|---|---|---|
+| `127.0.0.1:18317` | Nginx 客户端入口，只代理 `/v1/*`、`/healthz` | 本机回环，由 Apache 反代 |
+| `127.0.0.1:18318` | CPA 管理 API、插件 UI、调试 | 仅本机回环，经 SSH 隧道管理 |
+| 容器网络 `cpa:8317` | CPA API | 仅 Compose 内部网络 |
+
+- 不要将 CPA 的 `8317`、宿主机 `18317/18318` 开放到公网
+- 不要通过 Nginx 或 Apache 代理 `/v0/*`、`/v8/*`
+- `management.secret-key` 属于最高权限凭据，不要交给普通成员
+- `access.api-keys` 中的成员 key 才交给客户端，插件按 key 做额度和路由限制
+- `config/config.yaml`、`auths/` 和命名卷 `gateway-state` 按敏感数据备份
+
+## 文件所有权
+
+CPA 容器以 UID 0 运行但丢弃了全部 Linux capabilities（`cap_drop: ALL`），只能读写属于 `root:root` 的挂载文件。宿主机 `config/`、`auths/` 里的文件若由普通部署用户（如 UID 1000）拥有，CPA 会报 `permission denied`。
+
+```bash
+chown -R 0:0 config auths
+chmod 700 config auths
+chmod 600 config/config.yaml
+```
+
+插件 `.so` 已打进镜像 `/CLIProxyAPI/plugins/cpa-key-billing.so`，不需要在宿主机安装或挂载。
+
+## 首次部署 / 升级镜像
+
+1. 在 GitHub 仓库触发镜像构建（push `main` 或 `v*` tag，见 `.github/workflows/image.yml`）
+2. 在服务器固定版本：
+
+```bash
+cd /opt/vexrim-ai-gateway/compose-current
+cp .env.example .env
+$EDITOR .env   # GATEWAY_IMAGE=ghcr.io/corkiauto-corp/vexrim-ai-gateway:<tag-or-digest>
+docker pull "$(grep '^GATEWAY_IMAGE=' .env | cut -d= -f2-)"
+
+# 首次部署才需要生成配置
+cp config/config.example.yaml config/config.yaml
+chmod 600 config/config.yaml
+$EDITOR config/config.yaml
+chown -R 0:0 config auths
+chmod 700 config auths
+chmod 600 config/config.yaml
+
+# 升级前备份 gateway-state 和 config/auths
+docker compose up -d
+curl -fsS http://127.0.0.1:18317/healthz
+```
+
+升级镜像前先备份命名卷：
+
+```bash
+docker run --rm \
+  -v vexrim-ai-gateway_gateway-state:/data:ro \
+  -v /opt/vexrim-ai-gateway/backups:/backup \
+  alpine:3.20 tar -czf /backup/gateway-state-$(date +%Y%m%d-%H%M%S).tgz -C /data .
+```
+
+确认新容器健康并验证插件状态后再清理旧镜像；不要在 05:00 数据更新或 20:30 归档窗口重启无关服务。
+
+## 验证插件已加载
+
+在服务器本机通过回环管理端口查看（不要把密钥写进命令历史）：
+
+```bash
+read -rsp 'management key: ' CPA_MANAGEMENT_KEY; echo
+curl -fsS -H "Authorization: Bearer $CPA_MANAGEMENT_KEY" \
+  http://127.0.0.1:18318/v8/management/plugins | head
+unset CPA_MANAGEMENT_KEY
+```
+
+响应中应包含 `id: cpa-key-billing`、`registered: true`、`effective_enabled: true`。
+
+## 公网入口
+
+- 域名：`llm.vexrim.cn`，A 记录指向 `47.251.16.233`
+- 证书：`/etc/letsencrypt/live/llm.vexrim.cn/`（certbot webroot `/var/www/letsencrypt`）
+- Apache vhost：`deploy/apache-vhost.example.conf` 安装为 `/etc/httpd/conf.d/08-vexrim-llm.conf`
+- Apache 只反代 `/v1/` 和 `/healthz` 到 `127.0.0.1:18317`；其他路径（包括 `/v0`、`/v8`）返回 404
+- 更新证书后先 `httpd -t`，通过后再 reload
+
+## 备份与恢复
+
+需要备份：
+
+- `config/config.yaml`（含管理密钥和上游密钥）
+- `auths/`（OAuth 令牌文件）
+- 命名卷 `vexrim-ai-gateway_gateway-state`（`/var/lib/vexrim-gateway/cpa-key-billing-state-v1.db` 及 WAL）
+
+恢复时先停 CPA，再恢复以上内容，保持文件权限与路径不变；不要用旧版镜像回退覆盖已升级的状态数据库。
