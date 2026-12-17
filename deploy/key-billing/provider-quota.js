@@ -1,6 +1,10 @@
 // Inlined in the CPA Key Billing admin UI. Never derive account quotas from billed tokens.
 const quotaText = (zh, en) => locale() === "zh-CN" ? zh : en;
 
+function authFileDisplayName(file) {
+  return file.note?.trim() || file.title?.trim() || (file.category === "codex" ? "GPT · Codex" : file.category);
+}
+
 function isCommandCode(provider) {
   return !provider.disabled && provider.auth_index && provider.type === "openai-compatibility" &&
     /^https:\/\/api\.commandcode\.ai\/provider\/v1\/?$/.test(provider.base_url);
@@ -46,7 +50,7 @@ async function loadProviderQuotas(refresh, progress = () => {}) {
   if (auth.failed) checks.push(() => auth);
   for (const file of auth.files || []) {
     if (file.disabled) continue;
-    const name = file.note?.trim() || (file.category === "codex" ? "GPT · Codex" : file.category);
+    const name = authFileDisplayName(file);
     checks.push(() => read(name, async () => {
       const query = file.quota_supported && file.auth_index && (refresh || !file.quota);
       const snapshot = query
@@ -125,6 +129,7 @@ let providerState = {};
 function clearProviderQuotas() {
   providerState = {};
   $("provider-quotas").replaceChildren();
+  for (const section of pages.admin.analysis.sections) section.displayed = null;
 }
 
 function showProviderQuotas(force = false) {

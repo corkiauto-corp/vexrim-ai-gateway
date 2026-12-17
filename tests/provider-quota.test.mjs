@@ -29,6 +29,7 @@ test('direct analysis login loads once without API Key data; filters, chart rere
   const requests = [], paints = [], pending = [];
   const ctx = vm.createContext({ URLSearchParams, currentRole:'admin', currentTab:'analysis', sessionGeneration:1,
     resources:{admin:{currency:{value:null}}}, analysisQueries:{admin:{value:null}}, locale: () => 'zh-CN',
+    pages:{admin:{analysis:{sections:[{displayed:['cached view']}]}}},
     guard: fn => pending.push(fn()), $: () => ({replaceChildren(){}}),
     plugin: async (_,url) => { requests.push(url); return { files:[], providers:[] }; }, paints,
   });
@@ -48,9 +49,14 @@ test('direct analysis login loads once without API Key data; filters, chart rere
   await Promise.all(pending);
   assert.equal(requests.length, 4);
   ctx.clearProviderQuotas();
+  assert.equal(ctx.pages.admin.analysis.sections[0].displayed, null);
+  ctx.showProviderQuotas();
+  await Promise.all(pending);
+  assert.equal(requests.length, 6);
+  ctx.clearProviderQuotas();
   ctx.currentRole='account';
   ctx.showProviderQuotas();
-  assert.equal(requests.length, 4);
+  assert.equal(requests.length, 6);
 });
 
 test('5h and weekly use separate caps; reset timestamps are milliseconds', () => {
@@ -133,16 +139,25 @@ test('a slow upstream does not block the first quota; aliases for the same crede
   assert.equal(calls, 1);
 });
 
-test('OAuth cards use the configured note as their name, with a provider fallback', async () => {
+test('auth list, drawer and quota cards share the name rule, and edits invalidate the analysis cache', () => {
+  const patch = readFileSync(new URL('../deploy/key-billing/panel.patch', import.meta.url), 'utf8');
+  assert.match(patch, /web\/auth-files\.js[\s\S]*\+.*label: authFileDisplayName[\s\S]*\+.*text: authFileDisplayName\(file\)/);
+  assert.match(patch, /web\/auth-drawer\.js[\s\S]*\+.*text: authFileDisplayName\(file\)/);
+  assert.match(patch, /\+.*Object\.hasOwn\(changes, "note"\)\) clearProviderQuotas\(\)/);
+  assert.match(source, /const name = authFileDisplayName\(file\)/);
+});
+
+test('OAuth cards use the configured note, then the auth-file title, then the provider fallback', async () => {
   const {loadProviderQuotas} = load({
     plugin: async (_,path) => path.startsWith('/auth-files?') ? {files:[
-      {category:'codex',note:' admin@example.com+gpt+codex ',quota:{quota:[]}},
-      {category:'codex',note:' ',quota:{quota:[]}},
+      {category:'codex',note:' admin@example.com+gpt+codex ',title:'Original account',quota:{quota:[]}},
+      {category:'codex',note:' ',title:' Original account ',quota:{quota:[]}},
+      {category:'codex',quota:{quota:[]}},
       {category:'claude',quota:{quota:[]}},
     ]} : {providers:[]},
   });
   assert.deepEqual(Array.from(await loadProviderQuotas(false), row => row.name), [
-    'admin@example.com+gpt+codex', 'GPT · Codex', 'claude',
+    'admin@example.com+gpt+codex', 'Original account', 'GPT · Codex', 'claude',
   ]);
 });
 

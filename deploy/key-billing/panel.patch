@@ -4,6 +4,35 @@
      adminUIState = emptyAdminUIState();
 +    clearProviderQuotas();
      expandedPluginLogIDs.clear();
+--- a/internal/plugin/web/auth-drawer.js
++++ b/internal/plugin/web/auth-drawer.js
+@@ -44,5 +44,5 @@
+         class: "mask-blur",
+-        "data-tip": file.note || file.title,
++        "data-tip": authFileDisplayName(file),
+         "data-tip-overflow": "",
+-        text: file.note || file.title
++        text: authFileDisplayName(file)
+       }),
+--- a/internal/plugin/web/auth-files.js
++++ b/internal/plugin/web/auth-files.js
+@@ -14,3 +14,3 @@
+   id: (file) => file.auth_index,
+-  label: (file) => file.note || file.title,
++  label: authFileDisplayName,
+   eligible: (file) => !!file.auth_index,
+@@ -319,5 +319,5 @@
+             class: "credential-title mask-blur",
+-            "data-tip": file.note || file.title,
++            "data-tip": authFileDisplayName(file),
+             "data-tip-overflow": "",
+-            text: file.note || file.title
++            text: authFileDisplayName(file)
+           }),
+@@ -383,2 +383,3 @@
+         await api("PATCH", await managementPath("credentials/fields", "auth-files/fields"), { name: file.name, ...changes });
++        if (Object.hasOwn(changes, "note")) clearProviderQuotas();
+       } finally { await readAuthFiles(false, true); }
 --- a/internal/plugin/web/pages.js
 +++ b/internal/plugin/web/pages.js
 @@ -23,3 +23,3 @@
