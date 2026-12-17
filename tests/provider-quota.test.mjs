@@ -133,6 +133,19 @@ test('a slow upstream does not block the first quota; aliases for the same crede
   assert.equal(calls, 1);
 });
 
+test('OAuth cards use the configured note as their name, with a provider fallback', async () => {
+  const {loadProviderQuotas} = load({
+    plugin: async (_,path) => path.startsWith('/auth-files?') ? {files:[
+      {category:'codex',note:' admin@example.com+gpt+codex ',quota:{quota:[]}},
+      {category:'codex',note:' ',quota:{quota:[]}},
+      {category:'claude',quota:{quota:[]}},
+    ]} : {providers:[]},
+  });
+  assert.deepEqual(Array.from(await loadProviderQuotas(false), row => row.name), [
+    'admin@example.com+gpt+codex', 'GPT · Codex', 'claude',
+  ]);
+});
+
 test('no management calls on member page', async () => {
   let count = 0;
   const {loadProviderQuotas} = load({currentRole:'account', plugin(){ count++; }});

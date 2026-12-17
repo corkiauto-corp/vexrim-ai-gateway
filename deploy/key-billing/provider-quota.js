@@ -46,7 +46,7 @@ async function loadProviderQuotas(refresh, progress = () => {}) {
   if (auth.failed) checks.push(() => auth);
   for (const file of auth.files || []) {
     if (file.disabled) continue;
-    const name = file.category === "codex" ? "GPT · Codex" : file.category;
+    const name = file.note?.trim() || (file.category === "codex" ? "GPT · Codex" : file.category);
     checks.push(() => read(name, async () => {
       const query = file.quota_supported && file.auth_index && (refresh || !file.quota);
       const snapshot = query

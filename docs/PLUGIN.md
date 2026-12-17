@@ -99,7 +99,7 @@ curl -fsS -X POST \
 
 仅管理员视图加载此区块。查询不调整套餐、不触发推理或重置，不改变插件原有自助接口权限。
 
-- 认证文件：优先显示原插件上游快照，手动刷新或快照缺失时请求 `auth-files/quota`。窗口取上游实际返回的 `remaining_percent`，不把空缺的窗口当成 100%。
+- 认证文件：有备注时用它作为额度卡片的显示名，否则显示供应商名称。优先读取原插件上游快照，手动刷新或快照缺失时请求 `auth-files/quota`。窗口取上游实际返回的 `remaining_percent`，不把空缺的窗口当成 100%。
 - CommandCode：仅对 `https://api.commandcode.ai/provider/v1` 的兼容渠道，通过 CPA 现有 `upstreamBalanceJSON` 查询同源 `/alpha/billing/credits`。按 `windowLimits` 中 `weekly` 和 `fiveHour` 的 `used/cap` 分别计算剩余百分比。该上游接口可能变化；异常时只显示查询失败。前端不需要新增任何密钥。
 - 其他渠道：显示插件已有的余额快照；手动刷新时复用插件支持的自有余额适配器。没有接口或无数据就标注缺失，不把金额换算成百分比。多账号独立显示，不合并窗口。时间为浏览器本地时间。
 
