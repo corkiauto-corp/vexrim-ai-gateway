@@ -54,3 +54,10 @@
 CPA 在只读根文件系统下会把 `/CLIProxyAPI/plugins/cpa-key-billing.so` 复制到 `/tmp/cliproxy-pluginhost/cache` 再加载；`compose.yaml` 里 CPA 的 `/tmp` 必须使用 `size=128m,exec`。Docker tmpfs 默认 `noexec` 会导致 `failed to map segment from shared object`。
 
 测试使用临时随机 key 和免费模型；没有修改现有生产数据库或其它站点。
+
+## 2026-12-23 自动压缩大请求 413 修复
+
+- 线上日志确认 Nginx 在 `2026-12-22 14:42`、`17:49` 和 `2026-12-23 05:31` 拦截了 33.6–34.5MB 的 `/v1/responses` 自动压缩请求，均超过旧 32MiB 上限。
+- Apache、Nginx、CPA 三层请求上限统一提升到 128MiB，Nginx `/tmp` tmpfs 提升到 512MiB；CPA 自身的 `/tmp` 仍为 128MiB `exec` 以加载插件。
+- 部署后通过公网 HTTPS 发送约 40MB 的无效模型探测请求，验证到达 CPA 且不再返回 413。
+- 巡检公网 `/healthz`、成员 `/v1/models` 与插件管理状态；未触发真实模型调用。
