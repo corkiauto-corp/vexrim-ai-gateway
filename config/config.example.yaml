@@ -37,6 +37,14 @@ plugins:
         session-affinity: false
         session-affinity-ttl: "1h"
 
+# A single Codex credential has no failover peer. Shorten the cooldown for
+# transient upstream failures (including Cloudflare 520-526) from CPA's default
+# 60 seconds so one upstream error does not turn into a minute of local 503s.
+# Positive values are seconds. Negative values disable transient cooldowns.
+routing:
+  cooldown:
+    transient-error-cooldown-seconds: 10
+
 # Upstream providers. Replace the placeholder key and, once real Codex OAuth
 # credentials are installed, remove this test provider or keep it disabled.
 api-keys:

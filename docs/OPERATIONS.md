@@ -88,6 +88,12 @@ docker compose exec -T cpa \
 
 把输出中的 URL 和一次性代码交给账号持有人在浏览器完成授权；成功后凭据写入 `auths/`（容器内 `/root/.cli-proxy-api`），CPA 文件监听会自动加载。凭据文件权限应为 `600 root:root`，不要放进 Git、聊天或普通备份日志。登录完成后确认 `/v1/models` 出现 `codex/<模型ID>`，再按 `docs/PLUGIN.md` 配置成员模型权限。
 
+## 上游瞬时错误与凭据冷却
+
+CPA 默认将 HTTP 408/500/502–504/520–526 视为瞬时上游错误，并让对应凭据冷却 60 秒。当前只有一个 Codex OAuth 凭据，冷却期间没有其他 Codex 凭据可切，`/v1/responses` 会在约一分钟内持续返回本地 `503 auth_unavailable`，放大一次偶发上游错误。
+
+当前模板和线上配置都将 `routing.cooldown.transient-error-cooldown-seconds` 设为 `10`。修改通过 `/v8/management/config` 的 PATCH 及 `If-Match` 完成可保留其它配置；CPA 文件监听会热加载并在日志显示 `0 -> 10`，无需重启。`-1` 可完全关闭瞬时错误冷却，但单凭据时上游持续故障会被反复请求，不建议直接使用。更根本的容错是增加第二个 Codex 凭据，让 CPA 在凭据冷却时自动切换。
+
 ## 公网入口
 
 - 域名：`llm.vexrim.cn`，A 记录指向 `47.251.16.233`
