@@ -99,10 +99,11 @@ oauth:
         alias: "codex/gpt-6.2-astra"
       - name: "gpt-6.2-sol"
         alias: "codex/gpt-6.2-sol"
+        fork: true
       # Client-visible name stays codex/gpt-6.3-astra, but routes upstream to
-      # the lighter gpt-6.2-sol. force-mapping keeps the response model name
-      # presented to clients as codex/gpt-6.3-astra.
-      - name: "gpt-6.2-sol"
+      # gpt-6-astra. force-mapping keeps the response model name presented
+      # to clients as codex/gpt-6.3-astra.
+      - name: "gpt-6-astra"
         alias: "codex/gpt-6.3-astra"
         force-mapping: true
       - name: "gpt-image-1.5"
